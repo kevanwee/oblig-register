@@ -12,8 +12,9 @@ pack, the amendment, the review date and evidence of execution/effectiveness.
    effect clauses and execution conditions. Classify it as a proposed change, unaffected
    with reasons, or an unresolved question. Code checks character coverage, not whether
    that classification is legally correct.
-3. Create `proposal.json` against `schema/amendment.schema.json`. See the three complete
-   examples in `examples/amendments/`. Sources are UTF-8 text saved from inspected
+3. Create `proposal.json` against `schema/amendment.schema.json`. For a complete
+   synthetic example run `obligreg amend example --out <new folder>` (`--scenario renewal`,
+   `business-day` or `ambiguous`); keep it apart from the real matter. Sources are UTF-8 text saved from inspected
    documents; record the original document/page relationship in each `locator`. Offsets
    are zero-based Unicode character offsets after UTF-8 BOM removal; end is exclusive.
    Hash the **raw saved bytes**, preserving line endings. An image or PDF needs inspected

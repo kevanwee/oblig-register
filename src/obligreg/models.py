@@ -56,6 +56,17 @@ class Recurrence(BaseModel):
     start: dt.date | None = Field(default=None, description="defaults to effective_date")
     until: dt.date | None = Field(default=None, description="defaults to expiry")
     day_of_month: int | None = Field(default=None, ge=1, le=28)
+    business_day_of_month: int | None = Field(
+        default=None, ge=1, le=15,
+        description="the Nth Business Day of each month, e.g. 5 for 'within five Business Days "
+                    "after the end of each month'; needs a working-day calendar")
+
+    @model_validator(mode="after")
+    def _one_day_rule(self) -> Recurrence:
+        if self.business_day_of_month and (self.day_of_month or self.freq is Freq.WEEKLY):
+            raise ValueError("business_day_of_month needs a monthly or longer frequency and "
+                             "cannot be combined with day_of_month")
+        return self
 
 
 class Trigger(BaseModel):
@@ -64,6 +75,11 @@ class Trigger(BaseModel):
     relative: Relative | None = None
     event: str | None = Field(default=None, description="plain description of the event")
     recurrence: Recurrence | None = None
+
+    @property
+    def uses_business_days(self) -> bool:
+        return bool((self.relative and self.relative.business_days)
+                    or (self.recurrence and self.recurrence.business_day_of_month))
 
     @model_validator(mode="after")
     def _shape(self) -> Trigger:

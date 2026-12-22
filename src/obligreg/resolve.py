@@ -52,8 +52,45 @@ def _anchor_date(reg: Register, anchor: str, done: dict[str, Resolved]) -> tuple
     return r.deadline, f"deadline of {anchor}"
 
 
+def act_by(o: Obligation, deadline: date) -> date | None:
+    """The Friday before, if the last day to do something "before X" is a weekend."""
+    rel = o.trigger.relative
+    if not rel or rel.direction != "before" or deadline.weekday() < 5:
+        return None
+    return deadline - timedelta(days=deadline.weekday() - 4)
+
+
+_NO_CALENDAR = ("business-day period but no working-day calendar matching the contract "
+                "definition supplied")
+
+
+def _nth_business_days(o: Obligation, start: date, until: date, cal: WorkingDayCalendar | None,
+                       trace: list[str], allow_gaps: bool) -> Resolved:
+    rc = o.trigger.recurrence
+    n = rc.business_day_of_month
+    if cal is None:
+        return Resolved(o, None, trace=trace, unresolved_reason=_NO_CALENDAR)
+    occ, gap, month = [], None, start.replace(day=1)
+    while month <= until:
+        try:
+            d = cal.add_working_days(month - timedelta(days=1), n)
+        except LookupError as exc:
+            if not allow_gaps:
+                raise
+            gap = f"dates from {month:%Y-%m} until {until} are missing: {exc}"
+            break
+        if start <= d <= until:
+            occ.append(d)
+        month += _STEP[rc.freq]
+    trace.append(f"{rc.freq.value}, business day {n} of the month, from {start} until {until}: "
+                 f"{len(occ)} occurrence(s)")
+    return Resolved(o, occ[0] if occ else None, occurrences=occ, trace=trace,
+                    unresolved_reason=gap)
+
+
 def _resolve_one(reg: Register, o: Obligation, done: dict[str, Resolved],
-                 cal: WorkingDayCalendar | None, horizon: date | None) -> Resolved:
+                 cal: WorkingDayCalendar | None, horizon: date | None,
+                 allow_gaps: bool) -> Resolved:
     t = o.trigger
     trace = [f"{o.id}: {o.description}", f"clause {o.clause_ref}: \"{o.verbatim}\""]
 
@@ -87,11 +124,18 @@ def _resolve_one(reg: Register, o: Obligation, done: dict[str, Resolved],
         else:
             if cal is None:
                 return Resolved(o, None, trace=trace,
-                                unresolved_reason="business-day period but no working-day "
-                                                  "calendar matching the contract "
-                                                  "definition supplied")
-            d = cal.add_working_days(base, sign * rel.business_days)
+                                unresolved_reason=_NO_CALENDAR)
+            try:
+                d = cal.add_working_days(base, sign * rel.business_days)
+            except LookupError as exc:
+                if not allow_gaps:
+                    raise
+                return Resolved(o, None, trace=trace, unresolved_reason=str(exc))
             trace.append(f"{'+' if sign > 0 else '-'} {rel.business_days} business day(s) = {d}")
+        if friday := act_by(o, d):
+            trace.append(f"check: {d} is a {d:%A}, and a notice given then may count as received "
+                         "on the next Business Day, which is too late. Act by "
+                         f"{friday}, or earlier if that is a public holiday")
         return Resolved(o, d, trace=trace)
 
     # recurring
@@ -104,6 +148,8 @@ def _resolve_one(reg: Register, o: Obligation, done: dict[str, Resolved],
     if until is None:
         return Resolved(o, None, trace=trace, unresolved_reason="recurrence has no end "
                                                                 "(set until, expiry, or a horizon)")
+    if rc.business_day_of_month:
+        return _nth_business_days(o, start, until, cal, trace, allow_gaps)
     if rc.day_of_month:
         start = start.replace(day=rc.day_of_month)
         if start < (rc.start or reg.effective_date):
@@ -117,10 +163,25 @@ def _resolve_one(reg: Register, o: Obligation, done: dict[str, Resolved],
     return Resolved(o, occ[0] if occ else None, occurrences=occ, trace=trace)
 
 
+def term_warning(reg: Register) -> str | None:
+    """"24 months from 1 October" usually ends on 30 September, not on the anniversary."""
+    a, b = reg.effective_date, reg.expiry
+    if not a or not b or b <= a:
+        return None
+    if a + relativedelta(months=(b.year - a.year) * 12 + b.month - a.month) != b:
+        return None
+    return (f"Expiry {b} is an anniversary of the effective date. If the term includes its first "
+            f"day it ends on {b - timedelta(days=1)}, and every date counted back from expiry is "
+            "a day late. Check the term clause; if it is unclear, use the earlier date.")
+
+
 def resolve(reg: Register, cal: WorkingDayCalendar | None = None,
-            *, horizon: date | None = None) -> list[Resolved]:
+            *, horizon: date | None = None, allow_gaps: bool = False) -> list[Resolved]:
     """Resolve every obligation. Relative anchors to other obligations are resolved in
-    dependency order (iteratively; cycles end up unresolved)."""
+    dependency order (iteratively; cycles end up unresolved).
+
+    A year with no holiday data raises LookupError. With `allow_gaps` the affected obligation
+    carries an `unresolved_reason` instead, and keeps any earlier occurrences."""
     cal = contract_calendar(reg.business_day_rule, cal)
     done: dict[str, Resolved] = {}
     pending = list(reg.obligations)
@@ -131,7 +192,7 @@ def resolve(reg: Register, cal: WorkingDayCalendar | None = None,
             rel = o.trigger.relative
             if rel and rel.anchor in {p.id for p in pending} and rel.anchor != o.id:
                 continue  # wait for the anchor
-            done[o.id] = _resolve_one(reg, o, done, cal, horizon)
+            done[o.id] = _resolve_one(reg, o, done, cal, horizon, allow_gaps)
             pending.remove(o)
             progress = True
     for o in pending:  # cycles

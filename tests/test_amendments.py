@@ -2,11 +2,11 @@ import json
 from datetime import date
 
 import pytest
-from scenarios import create
 
+from obligreg.amendment_example import create
 from obligreg.amendment_models import AmendmentPlan, Decision
 from obligreg.amendment_package import apply, build, inputs
-from obligreg.amendments import analyze, candidate
+from obligreg.amendments import analyze, candidate, dependency_reasons
 from obligreg.calendars import FrozenCalendar
 from obligreg.models import json_schema
 
@@ -214,6 +214,37 @@ def test_added_and_removed_obligations_have_calendar_actions(tmp_path):
     assert rows["report"]["action"] == "cancel"
     assert rows["report"]["uid"] == "service-agreement-report@oblig-register"
     assert rows["additional-notice"]["action"] == "create"
+
+
+NTH_BUSINESS_DAY = {"kind": "recurring",
+                    "recurrence": {"freq": "monthly", "business_day_of_month": 5}}
+
+
+def test_new_business_day_definition_reaches_nth_business_day_reports(tmp_path):
+    base, plan, _, _ = inputs(*create(tmp_path, "business-day"))
+    raw = base.model_dump(mode="json")
+    raw["obligations"].append(dict(raw["obligations"][0], id="report", trigger=NTH_BUSINESS_DAY))
+    base = type(base).model_validate(raw)
+    assert dependency_reasons(base, candidate(base, plan), plan)["report"]
+
+
+def test_nth_business_day_report_needs_a_definition_and_lists_every_uid(tmp_path):
+    base, plan, docs, _ = inputs(*create(tmp_path))
+    raw = plan.model_dump(mode="json")
+    old = base.by_id("report").model_dump(mode="json")
+    new = dict(old, trigger=NTH_BUSINESS_DAY, verbatim=raw["changes"][1]["after"]["verbatim"])
+    raw["changes"].append(dict(raw["changes"][1], id="report-day", target="report",
+                               before=old, after=new))
+    raw["sections"][1]["changes"].append("report-day")
+    calendar = FrozenCalendar({"jurisdiction": "none", "weekend": [5, 6], "years": {
+        str(y): {"calendar": {"holidays": []}} for y in range(2026, 2029)}})
+    analysis = analyze(base, AmendmentPlan.model_validate(raw), docs, calendar)
+    row = next(r for r in analysis["impacts"] if r["id"] == "report")
+    assert any(b.startswith("report: supply") for b in analysis["blockers"])
+    dates = row["after_dates"]["occurrences"]
+    assert len(dates) == 12
+    assert row["dated_uids"] == {"after": [
+        f"service-agreement-report-{d[:4]}{d[5:7]}@oblig-register" for d in dates]}
 
 
 def test_source_content_is_escaped_in_report(tmp_path):

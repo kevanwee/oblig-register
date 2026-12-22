@@ -1,13 +1,17 @@
-"""Explicit synthetic proposals. This authors fixtures; it does not interpret text."""
+"""Synthetic amendment sets for tests and practice (`obligreg amend example`).
+
+They are generated, not kept as files, so that no agreement text ships with the skill for an
+assistant to mistake for the user's contract. This authors fixtures; it does not interpret text.
+"""
 
 import json
 from pathlib import Path
 
 import yaml
 
-from obligreg.amendment_models import AmendmentPlan
-from obligreg.amendments import sha
-from obligreg.models import Register
+from .amendment_models import AmendmentPlan
+from .amendments import sha
+from .models import Register
 
 
 def create(directory: Path, scenario="renewal"):

@@ -10,10 +10,11 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from . import __version__
 from .ics import to_ics
 from .models import json_schema, load_register
 from .render import render_markdown, upcoming
-from .resolve import resolve
+from .resolve import resolve, term_warning
 
 
 def _load(path: Path):
@@ -40,6 +41,8 @@ def cmd_validate(a):
     for p in a.register:
         r = _load(p)
         print(f"ok  {p}  ({r.contract}, {len(r.obligations)} obligations)")
+        if warning := term_warning(r):
+            print(f"check  {warning}")
     return 0
 
 
@@ -50,24 +53,32 @@ def cmd_schema(a):
 
 def cmd_resolve(a):
     reg = _load(a.register)
-    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon)
+    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
     for r in res:
         print("\n".join(r.trace))
-        print(f"  => {r.deadline}" if r.resolved else f"  => UNRESOLVED: {r.unresolved_reason}")
+        rc = r.obligation.trigger.recurrence
+        if rc and rc.business_day_of_month and r.occurrences:
+            print("  => " + ", ".join(str(d) for d in r.occurrences))
+        elif r.resolved:
+            print(f"  => {r.deadline}")
+        if r.unresolved_reason:
+            print(f"  => {'INCOMPLETE' if r.resolved else 'UNRESOLVED'}: {r.unresolved_reason}")
         print()
-    n = sum(1 for r in res if not r.resolved)
+    n = sum(1 for r in res if r.unresolved_reason)
     return 1 if (n and a.strict) else 0
 
 
 def cmd_render(a):
     reg = _load(a.register)
-    print(render_markdown(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon), reg))
+    print(render_markdown(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon,
+                                  allow_gaps=True), reg))
     return 0
 
 
 def cmd_ics(a):
     reg = _load(a.register)
-    ics = to_ics(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon), reg)
+    ics = to_ics(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon,
+                         allow_gaps=True), reg)
     if a.output:
         a.output.write_text(ics, encoding="utf-8", newline="")
         print(f"wrote {a.output}")
@@ -78,10 +89,20 @@ def cmd_ics(a):
 
 def cmd_upcoming(a):
     reg = _load(a.register)
-    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon)
+    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
     for d, r in upcoming(res, as_of=a.as_of, days=a.days):
         o = r.obligation
         print(f"{d}  {o.obligor:20} {o.description}  (cl {o.clause_ref})")
+    return 0
+
+
+def cmd_amend_example(a):
+    from .amendment_example import create
+
+    if a.out.exists():
+        raise ValueError(f"{a.out} already exists; choose a new folder")
+    create(a.out, a.scenario)
+    print(f"Wrote a synthetic {a.scenario} amendment set to {a.out}")
     return 0
 
 
@@ -125,6 +146,7 @@ def cmd_amend_apply(a):
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="obligreg", description="Contract obligations as data.")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--jurisdiction", "-j", help="e.g. SG; enables business-day arithmetic")
     p.add_argument("--horizon", type=date.fromisoformat,
                    help="end date for open-ended recurrences (default: register expiry)")
@@ -159,6 +181,11 @@ def main(argv=None) -> int:
 
     amend = sub.add_parser("amend", help="source-backed amendment impact review")
     actions = amend.add_subparsers(dest="action", required=True)
+    example = actions.add_parser("example", help="write a synthetic set to practise on")
+    example.add_argument("--out", type=Path, required=True)
+    example.add_argument("--scenario", default="renewal",
+                         choices=["renewal", "business-day", "ambiguous"])
+    example.set_defaults(fn=cmd_amend_example)
     build = actions.add_parser("build", help="freeze inputs and create a local review")
     build.add_argument("--base", type=Path, required=True)
     build.add_argument("--plan", type=Path, required=True)
@@ -175,6 +202,8 @@ def main(argv=None) -> int:
     apply.set_defaults(fn=cmd_amend_apply)
 
     a = p.parse_args(argv)
+    # Windows consoles and redirected files default to a legacy code page.
+    sys.stdout.reconfigure(encoding="utf-8")
     try:
         return a.fn(a)
     except (ValueError, OSError) as exc:
