@@ -14,6 +14,15 @@ For an **amendment to an existing register**, read
 the old register, proposes source-backed changes and requires a decision before publication.
 Do not rerun initial extraction and overwrite the existing register.
 
+## Before you start
+
+- Work only from the contract the user gave you or named. List the user's own folder to find it.
+  Never use a file from a skills folder (`.claude/skills/` and similar): that is not their
+  contract. If you cannot find the contract, ask.
+- If `obligreg` is not installed, install it with the Singapore calendar:
+  `pip install "oblig-register @ git+https://github.com/kevanwee/oblig-register.git" "sg-deadline @ git+https://github.com/kevanwee/sg-deadline.git"`.
+  If that is not possible, say so, and do not work out Business Day dates yourself.
+
 ## Workflow
 
 ### 1. Frame
@@ -21,6 +30,12 @@ Do not rerun initial extraction and overwrite the existing register.
 Record `contract`, `parties` (exactly as defined in the contract), `effective_date`,
 `expiry` (if fixed), `governing_law`. If the term is defined by reference ("36 months from
 the Effective Date"), compute `expiry` and note the computation in a comment.
+
+`expiry` is the **last day** of the term. A term of 24 months from 1 October 2026 that includes
+1 October ends on 30 September 2028, not 1 October 2028. If the contract states the end date or
+says how to count, follow it. If it is unclear, use the earlier date and say so in the report: a
+notice given a day early is safe, and one given a day late is not. `obligreg validate` prints a
+`check` line when the expiry falls on the anniversary.
 
 ### 2. Sweep the contract clause by clause
 
@@ -53,7 +68,11 @@ maintenance, and audit rights are the ones that get missed.
 - `event`: runs from something that has not happened (termination, breach, change of
   control). Name the event; the register's `events:` map dates it later.
 - `recurring`: periodic. Set `freq`; `day_of_month` if the contract fixes one; `start` and
-  `until` if they differ from effective date and expiry.
+  `until` if they differ from effective date and expiry. For "within five Business Days after
+  the end of each month" or "by the 5th Business Day", set `business_day_of_month: 5`. Never
+  put a Business Day count in `day_of_month`: the 5th Business Day is usually not the 5th.
+  `start` and `until` limit the due dates, not the months reported on, so if the last report
+  falls due after expiry, set `until` late enough to include it.
 
 If a period is expressed in hours ("within 48 hours") use `event` and put the arithmetic
 in `notes`.
@@ -84,7 +103,9 @@ obligreg -j SG ics register.yaml -o register.ics
 ```
 
 Read the resolve output. Anything UNRESOLVED is either an undated event (fine; say so) or
-a missing calendar (install `sg-deadline`) or an error in the register (fix it).
+a missing calendar (install `sg-deadline`) or an error in the register (fix it). INCOMPLETE
+means the public holidays for later years are not published yet: the dates shown are right, but
+the rest are missing. Tell the user which years, and to run it again when they are published.
 
 ### 6. Report
 

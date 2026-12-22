@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from .models import Register
-from .resolve import Resolved
+from .resolve import Resolved, term_warning
 
 
 def render_markdown(resolved: list[Resolved], reg: Register) -> str:
@@ -16,6 +16,8 @@ def render_markdown(resolved: list[Resolved], reg: Register) -> str:
         out.append(f"Effective: {reg.effective_date}{expiry}")
     if reg.governing_law:
         out.append(f"Governing law: {reg.governing_law}")
+    if warning := term_warning(reg):
+        out += ["", f"**Check:** {warning}"]
     out += ["", "| Deadline | Obligor | Category | Obligation | Clause | Consequence |",
             "|---|---|---|---|---|---|"]
     dated = sorted((r for r in resolved if r.resolved), key=lambda r: r.deadline)
@@ -23,10 +25,13 @@ def render_markdown(resolved: list[Resolved], reg: Register) -> str:
         o = r.obligation
         when = r.deadline.isoformat()
         if r.occurrences:
-            when += f" (then {o.trigger.recurrence.freq.value}, {len(r.occurrences)}x)"
+            nth = o.trigger.recurrence.business_day_of_month
+            when += f" (then {o.trigger.recurrence.freq.value}"
+            when += f" on business day {nth}" if nth else ""
+            when += f", {len(r.occurrences)}x)"
         out.append(f"| {when} | {o.obligor} | {o.category.value} | {o.description} | "
                    f"{o.clause_ref} | {o.consequence or ''} |")
-    unresolved = [r for r in resolved if not r.resolved]
+    unresolved = [r for r in resolved if r.unresolved_reason]
     if unresolved:
         out += ["", "## Not yet dated", ""]
         for r in unresolved:

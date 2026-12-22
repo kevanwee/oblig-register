@@ -20,7 +20,8 @@ contract; it reads a register.
    date. `events:` in the register is the only way to date them.
 5. **Every resolved date carries a trace.** Add trace lines freely; never remove them.
 6. **ICS UIDs are stable** (`<contract-slug>-<obligation-id>@oblig-register`). Changing the
-   scheme orphans everyone's calendar entries.
+   scheme orphans everyone's calendar entries. A `business_day_of_month` recurrence cannot be an
+   RRULE, so it has one event per date and adds `-<YYYYMM>` to the id.
 7. **Schema changes are versioned.** `schema/register.schema.json` is generated and a test
    fails on drift. Renaming or removing a field is a major version.
 
@@ -35,9 +36,9 @@ src/obligreg/
   ics.py                     RFC 5545 writer (hand-rolled; folding, escaping, RRULE, VALARM)
   render.py                  markdown register + upcoming()
   cli.py                     argparse; optional sg-deadline calendar wiring lives here
-examples/                    fictional register exercising every trigger kind
   amendment_example.py       writes the synthetic amendment sets (`obligreg amend example`); they
                              are not kept as files, so no agreement text ships with the skill
+examples/                    fictional register exercising every trigger kind
 tests/
 ```
 

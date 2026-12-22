@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from .ics import to_ics
 from .models import json_schema, load_register
 from .render import render_markdown, upcoming
-from .resolve import resolve
+from .resolve import resolve, term_warning
 
 
 def _load(path: Path):
@@ -40,6 +40,8 @@ def cmd_validate(a):
     for p in a.register:
         r = _load(p)
         print(f"ok  {p}  ({r.contract}, {len(r.obligations)} obligations)")
+        if warning := term_warning(r):
+            print(f"check  {warning}")
     return 0
 
 
@@ -50,24 +52,32 @@ def cmd_schema(a):
 
 def cmd_resolve(a):
     reg = _load(a.register)
-    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon)
+    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
     for r in res:
         print("\n".join(r.trace))
-        print(f"  => {r.deadline}" if r.resolved else f"  => UNRESOLVED: {r.unresolved_reason}")
+        rc = r.obligation.trigger.recurrence
+        if rc and rc.business_day_of_month and r.occurrences:
+            print("  => " + ", ".join(str(d) for d in r.occurrences))
+        elif r.resolved:
+            print(f"  => {r.deadline}")
+        if r.unresolved_reason:
+            print(f"  => {'INCOMPLETE' if r.resolved else 'UNRESOLVED'}: {r.unresolved_reason}")
         print()
-    n = sum(1 for r in res if not r.resolved)
+    n = sum(1 for r in res if r.unresolved_reason)
     return 1 if (n and a.strict) else 0
 
 
 def cmd_render(a):
     reg = _load(a.register)
-    print(render_markdown(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon), reg))
+    print(render_markdown(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon,
+                                  allow_gaps=True), reg))
     return 0
 
 
 def cmd_ics(a):
     reg = _load(a.register)
-    ics = to_ics(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon), reg)
+    ics = to_ics(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon,
+                         allow_gaps=True), reg)
     if a.output:
         a.output.write_text(ics, encoding="utf-8", newline="")
         print(f"wrote {a.output}")
@@ -78,7 +88,7 @@ def cmd_ics(a):
 
 def cmd_upcoming(a):
     reg = _load(a.register)
-    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon)
+    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
     for d, r in upcoming(res, as_of=a.as_of, days=a.days):
         o = r.obligation
         print(f"{d}  {o.obligor:20} {o.description}  (cl {o.clause_ref})")
@@ -190,6 +200,8 @@ def main(argv=None) -> int:
     apply.set_defaults(fn=cmd_amend_apply)
 
     a = p.parse_args(argv)
+    # Windows consoles and redirected files default to a legacy code page.
+    sys.stdout.reconfigure(encoding="utf-8")
     try:
         return a.fn(a)
     except (ValueError, OSError) as exc:

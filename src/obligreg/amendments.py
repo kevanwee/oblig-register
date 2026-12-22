@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from .amendment_models import AmendmentPlan, ProposedNotice, ProposedObligation
-from .ics import _slug
+from .ics import _slug, calendar_events
 from .models import Register
 from .resolve import resolve
 
@@ -213,7 +213,7 @@ def dependency_reasons(base: Register, after: Register, plan: AmendmentPlan):
                         )
                     )
                 )
-                affected |= field == "business_day_rule" and bool(rel and rel.business_days)
+                affected |= field == "business_day_rule" and item.trigger.uses_business_days
                 affected |= field == "notice_clause" and item.category.value in {
                     "notice",
                     "renewal",
@@ -287,14 +287,18 @@ def analyze(
         impacted = bool(reasons[oid])
         if impacted and new and not new.resolved and not _waiting(after, oid):
             blockers.append(f"{oid}: {new.unresolved_reason or 'no calculable occurrence'}")
-        if (impacted and new and new.obligation.trigger.relative
-                and new.obligation.trigger.relative.business_days
+        if (impacted and new and new.obligation.trigger.uses_business_days
                 and after.business_day_rule is None):
             blockers.append(f"{oid}: supply an explicit, source-backed Business Day definition")
-        if impacted and after.business_day_rule and after.business_day_rule.kind == "unresolved":
-            rel = after.by_id(oid).trigger.relative if new else None
-            if rel and rel.business_days:
-                blockers.append(f"{oid}: Business Day definition remains unresolved")
+        if (impacted and new and new.obligation.trigger.uses_business_days
+                and after.business_day_rule and after.business_day_rule.kind == "unresolved"):
+            blockers.append(f"{oid}: Business Day definition remains unresolved")
+        dated = {  # one calendar event, so one UID, per date
+            name: [uid for _, uid in calendar_events(item, reg)]
+            for name, item, reg in (("before", old, base), ("after", new, after))
+            if item and item.obligation.trigger.recurrence
+            and item.obligation.trigger.recurrence.business_day_of_month
+        }
         impacts.append(
             {
                 "id": oid,
@@ -305,6 +309,7 @@ def analyze(
                 "before_dates": _resolved(old),
                 "after_dates": _resolved(new),
                 "uid": f"{_slug(base.contract)}-{oid}@oblig-register",
+                **({"dated_uids": dated} if dated else {}),
                 "action": "cancel"
                 if new is None
                 else "create"

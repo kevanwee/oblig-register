@@ -115,7 +115,7 @@ def render_review(package):
                 {
                     "before": row["before_dates"],
                     "after": row["after_dates"],
-                    "calendar_uid": row["uid"],
+                    "calendar_uid": row.get("dated_uids", row["uid"]),
                     "action": row["action"],
                 }
             )

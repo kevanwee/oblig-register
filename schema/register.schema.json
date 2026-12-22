@@ -310,6 +310,21 @@
           ],
           "default": null,
           "title": "Day Of Month"
+        },
+        "business_day_of_month": {
+          "anyOf": [
+            {
+              "maximum": 15,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the Nth Business Day of each month, e.g. 5 for 'within five Business Days after the end of each month'; needs a working-day calendar",
+          "title": "Business Day Of Month"
         }
       },
       "required": [
