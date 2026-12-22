@@ -48,9 +48,8 @@ obligations:
     verbatim: "The Supplier shall provide the Customer with a report of the Service Levels achieved within five (5) Business Days after the end of each calendar month."
     trigger:
       kind: recurring
-      recurrence: { freq: monthly, day_of_month: 7 }
-    notes:
-      - "Register date is an approximation of '5 Business Days after month end'; the exact date shifts with holidays."
+      # first report covers March 2026; the last is due after the February 2029 month end
+      recurrence: { freq: monthly, business_day_of_month: 5, start: 2026-04-01, until: 2029-03-31 }
     lead_days: 3
 
   - id: insurance-certificate
