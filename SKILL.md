@@ -19,7 +19,8 @@ Do not rerun initial extraction and overwrite the existing register.
 - Work only from the contract the user gave you or named. List the user's own folder to find it.
   Never use a file from a skills folder (`.claude/skills/` and similar): that is not their
   contract. If you cannot find the contract, ask.
-- If `obligreg` is not installed, install it with the Singapore calendar:
+- Run `obligreg` straight away; it is usually installed already. Only if the command is not found,
+  install it with the Singapore calendar:
   `pip install "oblig-register @ git+https://github.com/kevanwee/oblig-register.git" "sg-deadline @ git+https://github.com/kevanwee/sg-deadline.git"`.
   If that is not possible, say so, and do not work out Business Day dates yourself.
 
