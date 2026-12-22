@@ -131,7 +131,7 @@ Event-triggered obligations stay **unresolved** until you date the event in the 
 `events:` map; then everything chained on them resolves. Business-day periods stay
 unresolved unless a working-day calendar is supplied (`-j SG` with sg-deadline installed).
 The tool never approximates a business-day period as calendar days. If a recurring Business Day
-date runs past the last year with published public holidays, the dates known so far are given and
+date runs past the last year `sg-deadline` has public holidays for, the dates known so far are given and
 the rest are reported as missing.
 
 ## Notice clause

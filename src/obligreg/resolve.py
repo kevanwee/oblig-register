@@ -52,6 +52,14 @@ def _anchor_date(reg: Register, anchor: str, done: dict[str, Resolved]) -> tuple
     return r.deadline, f"deadline of {anchor}"
 
 
+def act_by(o: Obligation, deadline: date) -> date | None:
+    """The Friday before, if the last day to do something "before X" is a weekend."""
+    rel = o.trigger.relative
+    if not rel or rel.direction != "before" or deadline.weekday() < 5:
+        return None
+    return deadline - timedelta(days=deadline.weekday() - 4)
+
+
 _NO_CALENDAR = ("business-day period but no working-day calendar matching the contract "
                 "definition supplied")
 
@@ -124,6 +132,10 @@ def _resolve_one(reg: Register, o: Obligation, done: dict[str, Resolved],
                     raise
                 return Resolved(o, None, trace=trace, unresolved_reason=str(exc))
             trace.append(f"{'+' if sign > 0 else '-'} {rel.business_days} business day(s) = {d}")
+        if friday := act_by(o, d):
+            trace.append(f"check: {d} is a {d:%A}, and a notice given then may count as received "
+                         "on the next Business Day, which is too late. Act by "
+                         f"{friday}, or earlier if that is a public holiday")
         return Resolved(o, d, trace=trace)
 
     # recurring

@@ -229,3 +229,20 @@ def test_no_agreement_file_ships_and_the_example_can_be_generated(tmp_path, caps
                  str(tmp_path / "ex/proposal.json"), "--out", str(tmp_path / "review")]) == 0
     assert (tmp_path / "review/review.html").is_file()
     capsys.readouterr()
+
+
+def test_last_day_to_act_on_a_weekend_is_flagged(reg):
+    # 30 Sep 2028 less 90 days is 2 Jul 2028, a Sunday: an email sent then is received on Monday.
+    raw = reg.model_dump(mode="json")
+    raw.update(effective_date="2026-10-01", expiry="2028-09-30")
+    res = resolve(Register.model_validate(raw), WeekdayCalendar())
+    got = {x.obligation.id: x for x in res}["non-renewal-notice"]
+    assert got.deadline == date(2028, 7, 2)
+    assert any("Sunday" in t and "2028-06-30" in t for t in got.trace)
+    assert "2028-07-02 (Sunday, so act by 2028-06-30)" in render_markdown(res, reg)
+
+
+def test_version_flag(capsys):
+    with pytest.raises(SystemExit) as e:
+        main(["--version"])
+    assert e.value.code == 0 and "obligreg" in capsys.readouterr().out

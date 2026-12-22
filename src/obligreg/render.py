@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from .models import Register
-from .resolve import Resolved, term_warning
+from .resolve import Resolved, act_by, term_warning
 
 
 def render_markdown(resolved: list[Resolved], reg: Register) -> str:
@@ -24,6 +24,8 @@ def render_markdown(resolved: list[Resolved], reg: Register) -> str:
     for r in dated:
         o = r.obligation
         when = r.deadline.isoformat()
+        if friday := act_by(o, r.deadline):
+            when += f" ({r.deadline:%A}, so act by {friday})"
         if r.occurrences:
             nth = o.trigger.recurrence.business_day_of_month
             when += f" (then {o.trigger.recurrence.freq.value}"

@@ -105,8 +105,15 @@ obligreg -j SG ics register.yaml -o register.ics
 
 Read the resolve output. Anything UNRESOLVED is either an undated event (fine; say so) or
 a missing calendar (install `sg-deadline`) or an error in the register (fix it). INCOMPLETE
-means the public holidays for later years are not published yet: the dates shown are right, but
-the rest are missing. Tell the user which years, and to run it again when they are published.
+means the tool has no public-holiday data for later years: the dates shown are right, but the rest
+are missing. Tell the user which years. Do not say the holidays are unpublished; the installed
+`sg-deadline` may just be out of date.
+
+The last day to **give** a notice is not always a safe day to **send** it. Check it against the
+notice clause. If it falls on a weekend or public holiday, or the clause treats late or
+non-Business Day notices as received on the next Business Day, tell the user the last Business
+Day before it, and the cut-off time. Say so too if "not less than N days" may mean clear days,
+which makes the last day one day earlier.
 
 ### 6. Report
 

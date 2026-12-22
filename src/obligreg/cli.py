@@ -10,6 +10,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from . import __version__
 from .ics import to_ics
 from .models import json_schema, load_register
 from .render import render_markdown, upcoming
@@ -145,6 +146,7 @@ def cmd_amend_apply(a):
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="obligreg", description="Contract obligations as data.")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     p.add_argument("--jurisdiction", "-j", help="e.g. SG; enables business-day arithmetic")
     p.add_argument("--horizon", type=date.fromisoformat,
                    help="end date for open-ended recurrences (default: register expiry)")
