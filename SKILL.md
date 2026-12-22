@@ -112,8 +112,9 @@ are missing. Tell the user which years. Do not say the holidays are unpublished;
 The last day to **give** a notice is not always a safe day to **send** it. Check it against the
 notice clause. If it falls on a weekend or public holiday, or the clause treats late or
 non-Business Day notices as received on the next Business Day, tell the user the last Business
-Day before it, and the cut-off time. Say so too if "not less than N days" may mean clear days,
-which makes the last day one day earlier.
+Day before it, and the cut-off time. Say so too if "not less than N days" may mean clear days:
+that is exactly one day before the date the tool gives, then the same weekend check. For example
+Sunday 2 July becomes Saturday 1 July, so act by Friday 30 June. Do not recount by hand.
 
 ### 6. Report
 
