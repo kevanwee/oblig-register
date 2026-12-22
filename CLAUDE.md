@@ -36,6 +36,8 @@ src/obligreg/
   render.py                  markdown register + upcoming()
   cli.py                     argparse; optional sg-deadline calendar wiring lives here
 examples/                    fictional register exercising every trigger kind
+  amendment_example.py       writes the synthetic amendment sets (`obligreg amend example`); they
+                             are not kept as files, so no agreement text ships with the skill
 tests/
 ```
 

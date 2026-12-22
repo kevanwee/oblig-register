@@ -70,14 +70,15 @@ flowchart LR
 ![Portable amendment review](docs/images/amendment-review.png)
 
 Start with the complete [step-by-step method](references/amendment-review.md). Three
-[synthetic scenarios](examples/amendments/) cover renewal, a Business Day definition
+synthetic scenarios, written by `obligreg amend example`, cover renewal, a Business Day definition
 and an ambiguous amendment that blocks approval. The same engine supports amendment
 review inside the private Legal Engineering Workspace Studio.
 
 ```bash
-obligreg amend build --base examples/amendments/renewal/base.yaml --plan examples/amendments/renewal/proposal.json --out out/review-v2
+obligreg amend example --scenario renewal --out out/renewal
+obligreg amend build --base out/renewal/base.yaml --plan out/renewal/proposal.json --out out/review-v2
 # Open out/review-v2/review.html, review each change and impact, then download a decision.
-obligreg amend apply --base examples/amendments/renewal/base.yaml --plan examples/amendments/renewal/proposal.json --review out/review-v2 --decision amendment-decision.json --out out/approved-v2
+obligreg amend apply --base out/renewal/base.yaml --plan out/renewal/proposal.json --review out/review-v2 --decision amendment-decision.json --out out/approved-v2
 ```
 
 | Scenario | Verified mechanical result |

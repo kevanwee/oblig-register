@@ -2,8 +2,8 @@ import json
 from datetime import date
 
 import pytest
-from scenarios import create
 
+from obligreg.amendment_example import create
 from obligreg.amendment_models import AmendmentPlan, Decision
 from obligreg.amendment_package import apply, build, inputs
 from obligreg.amendments import analyze, candidate

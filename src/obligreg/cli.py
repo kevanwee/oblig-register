@@ -85,6 +85,16 @@ def cmd_upcoming(a):
     return 0
 
 
+def cmd_amend_example(a):
+    from .amendment_example import create
+
+    if a.out.exists():
+        raise ValueError(f"{a.out} already exists; choose a new folder")
+    create(a.out, a.scenario)
+    print(f"Wrote a synthetic {a.scenario} amendment set to {a.out}")
+    return 0
+
+
 def cmd_amend_build(a):
     from .amendment_package import build, inputs
     from .amendments import analyze
@@ -159,6 +169,11 @@ def main(argv=None) -> int:
 
     amend = sub.add_parser("amend", help="source-backed amendment impact review")
     actions = amend.add_subparsers(dest="action", required=True)
+    example = actions.add_parser("example", help="write a synthetic set to practise on")
+    example.add_argument("--out", type=Path, required=True)
+    example.add_argument("--scenario", default="renewal",
+                         choices=["renewal", "business-day", "ambiguous"])
+    example.set_defaults(fn=cmd_amend_example)
     build = actions.add_parser("build", help="freeze inputs and create a local review")
     build.add_argument("--base", type=Path, required=True)
     build.add_argument("--plan", type=Path, required=True)
