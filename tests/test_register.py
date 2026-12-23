@@ -246,3 +246,91 @@ def test_version_flag(capsys):
     with pytest.raises(SystemExit) as e:
         main(["--version"])
     assert e.value.code == 0 and "obligreg" in capsys.readouterr().out
+
+
+# -- the everyday commands use the holidays sg-deadline can download -----------------------
+
+HOLIDAYS_2027 = [{"date": "2027-01-01", "name": "New Year's Day"},
+                 {"date": "2027-02-06", "name": "Chinese New Year"},
+                 {"date": "2027-02-07", "name": "Chinese New Year"},
+                 {"date": "2027-02-08", "name": "Chinese New Year (observed)"}]
+
+
+@pytest.fixture
+def store(monkeypatch, tmp_path):
+    """sg-deadline with an empty cache and a stand-in for the download. No network."""
+    pytest.importorskip("sg_deadline.calendar_store", reason="optional integration")
+    from sg_deadline.calendar_store import CalendarStore
+
+    monkeypatch.setenv("SG_DEADLINE_CACHE", str(tmp_path / "cache"))
+    state = {"calls": 0, "error": None}
+
+    def refresh(self, year=None, *, force=False):
+        state["calls"] += 1
+        if not state["error"]:
+            self.publish({"jurisdiction": "SG", "year": 2027, "holidays": HOLIDAYS_2027,
+                          "source": "test", "retrieved": "2026-12-23", "verified": False},
+                         {"kind": "official-download", "retrieved_at": self.now().isoformat()})
+        return {"error": state["error"]}
+
+    monkeypatch.setattr(CalendarStore, "refresh", refresh)
+    return state
+
+
+def _file(reg, tmp_path, until):
+    r = _with(reg, freq="monthly", business_day_of_month=5, start="2026-12-01", until=until)
+    path = tmp_path / "register.yaml"
+    path.write_text(json.dumps(r.model_dump(mode="json")), encoding="utf-8")
+    return str(path)
+
+
+def test_commands_download_a_missing_year(reg, store, tmp_path, capsys):
+    path = _file(reg, tmp_path, "2027-02-28")
+    # Jan 2027: Fri 1 is New Year's Day, so 4 5 6 7 8. Feb: 1 2 3 4 5, before Chinese New Year.
+    assert main(["-j", "SG", "resolve", path]) == 0
+    out = capsys.readouterr().out
+    assert "2026-12-07, 2027-01-08, 2027-02-05" in out and "INCOMPLETE" not in out
+    assert store["calls"] == 1
+    assert main(["-j", "sg", "ics", path]) == 0
+    assert "DTSTART;VALUE=DATE:20270108" in capsys.readouterr().out
+    assert main(["-j", "SG", "upcoming", path, "--as-of", "2027-01-01", "--days", "31"]) == 0
+    assert "2027-01-08" in capsys.readouterr().out
+    assert main(["-j", "SG", "render", path]) == 0
+    assert "business day 5, 3x" in capsys.readouterr().out
+
+
+def test_an_unpublished_year_still_leaves_the_known_dates(reg, store, tmp_path, capsys):
+    path = _file(reg, tmp_path, "2028-01-31")
+    assert main(["-j", "SG", "resolve", path]) == 0
+    out = capsys.readouterr().out
+    assert "2027-01-08" in out and "2027-12-07" in out
+    assert "INCOMPLETE: dates from 2028-01" in out
+
+
+@pytest.mark.parametrize("offline", [True, False])
+def test_no_download_gives_the_bundled_years_and_says_why(reg, store, tmp_path, capsys, offline):
+    store["error"] = "no connection"
+    path = _file(reg, tmp_path, "2027-02-28")
+    assert main(["-j", "SG", "resolve", path, *(["--offline"] if offline else [])]) == 0
+    got = capsys.readouterr()
+    assert "2026-12-07" in got.out and "INCOMPLETE: dates from 2027-01" in got.out
+    assert ("Offline" if offline else "no connection") in got.err
+    assert store["calls"] == (0 if offline else 1)
+
+
+@pytest.mark.parametrize("command", ["ics", "upcoming"])
+def test_missing_dates_are_reported_where_the_output_cannot_show_them(
+        reg, tmp_path, capsys, command):
+    path = _file(reg, tmp_path, "2027-02-28")
+    assert main([command, path]) == 0
+    err = capsys.readouterr().err
+    assert "not in this output" in err and "sla-report" in err
+
+
+def test_no_business_days_means_no_download(reg, store, tmp_path):
+    raw = reg.model_dump(mode="json")
+    raw["obligations"] = [o for o in raw["obligations"] if o["trigger"]["kind"] == "event"]
+    path = tmp_path / "events.yaml"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    assert main(["-j", "SG", "resolve", str(path)]) == 0
+    assert store["calls"] == 0
