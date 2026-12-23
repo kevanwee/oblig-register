@@ -25,16 +25,39 @@ def _load(path: Path):
         sys.exit(2)
 
 
-def _calendar(jurisdiction: str | None):
-    if not jurisdiction:
-        return None
+def _resolve(a, reg):
+    """Resolve with the jurisdiction's holidays, downloading published years that are missing.
+
+    Dates that still cannot be worked out stay in the result with a reason."""
+    if not a.jurisdiction:
+        return resolve(reg, horizon=a.horizon, allow_gaps=True)
     try:
         from sg_deadline import load_calendar
+        from sg_deadline.calendar_store import CalendarStore
+        from sg_deadline.preparation import prepare
     except ImportError:
-        print("warning: --jurisdiction needs sg-deadline (pip install sg-deadline); "
+        print("warning: --jurisdiction needs sg-deadline 0.2+; "
               "business-day obligations will be unresolved", file=sys.stderr)
-        return None
-    return load_calendar(jurisdiction)
+        return resolve(reg, horizon=a.horizon, allow_gaps=True)
+    if a.jurisdiction.upper() != "SG":  # only Singapore has a download
+        return resolve(reg, load_calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
+    store = CalendarStore()
+    try:
+        done = prepare(lambda cal: resolve(reg, cal, horizon=a.horizon), store=store,
+                       offline=a.offline)
+    except LookupError as exc:  # a year is still missing: keep the dates that are known
+        print(f"warning: {exc}", file=sys.stderr)
+        return resolve(reg, store.calendar()[0], horizon=a.horizon, allow_gaps=True)
+    for warning in done.warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+    return done.value
+
+
+def _report_missing(res):
+    for r in res:
+        if r.unresolved_reason:
+            print(f"not in this output: {r.obligation.id}: {r.unresolved_reason}",
+                  file=sys.stderr)
 
 
 def cmd_validate(a):
@@ -53,7 +76,7 @@ def cmd_schema(a):
 
 def cmd_resolve(a):
     reg = _load(a.register)
-    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
+    res = _resolve(a, reg)
     for r in res:
         print("\n".join(r.trace))
         rc = r.obligation.trigger.recurrence
@@ -70,15 +93,15 @@ def cmd_resolve(a):
 
 def cmd_render(a):
     reg = _load(a.register)
-    print(render_markdown(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon,
-                                  allow_gaps=True), reg))
+    print(render_markdown(_resolve(a, reg), reg))
     return 0
 
 
 def cmd_ics(a):
     reg = _load(a.register)
-    ics = to_ics(resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon,
-                         allow_gaps=True), reg)
+    res = _resolve(a, reg)
+    ics = to_ics(res, reg)
+    _report_missing(res)
     if a.output:
         a.output.write_text(ics, encoding="utf-8", newline="")
         print(f"wrote {a.output}")
@@ -89,7 +112,8 @@ def cmd_ics(a):
 
 def cmd_upcoming(a):
     reg = _load(a.register)
-    res = resolve(reg, _calendar(a.jurisdiction), horizon=a.horizon, allow_gaps=True)
+    res = _resolve(a, reg)
+    _report_missing(res)
     for d, r in upcoming(res, as_of=a.as_of, days=a.days):
         o = r.obligation
         print(f"{d}  {o.obligor:20} {o.description}  (cl {o.clause_ref})")
@@ -178,6 +202,10 @@ def main(argv=None) -> int:
     u.add_argument("--as-of", type=date.fromisoformat, default=date.today())
     u.add_argument("--days", type=int, default=90)
     u.set_defaults(fn=cmd_upcoming)
+
+    for command in (r, m, i, u):
+        command.add_argument("--offline", action="store_true",
+                             help="do not download public holidays; use saved ones only")
 
     amend = sub.add_parser("amend", help="source-backed amendment impact review")
     actions = amend.add_subparsers(dest="action", required=True)

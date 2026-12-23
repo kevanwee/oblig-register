@@ -130,9 +130,10 @@ out of the assistant's file listing.
 Event-triggered obligations stay **unresolved** until you date the event in the register's
 `events:` map; then everything chained on them resolves. Business-day periods stay
 unresolved unless a working-day calendar is supplied (`-j SG` with sg-deadline installed).
-The tool never approximates a business-day period as calendar days. If a recurring Business Day
-date runs past the last year `sg-deadline` has public holidays for, the dates known so far are given and
-the rest are reported as missing.
+The tool never approximates a business-day period as calendar days. With `-j SG`, a
+missing or old year of public holidays is downloaded from the Ministry of Manpower dataset and saved.
+Only the holiday request leaves your computer; `--offline` after the command stops it. If a year is
+not published yet, the dates known so far are given and the rest are reported as missing.
 
 ## Notice clause
 

@@ -48,7 +48,8 @@ tests/
   Tests assert literal dates computed by hand (with the derivation in a comment). Keep the
   sample small enough that a reviewer can re-derive every date.
 - Business-day tests use a weekday-only stub calendar so the suite does not depend on
-  sg-deadline; one `importorskip` test covers the real integration.
+  sg-deadline; `importorskip` tests cover the real integration, with the download replaced by a
+  stand-in. CI installs sg-deadline so they run there.
 - ICS output is asserted line-by-line for the parts that matter (RRULE, VALARM, UID, line
   folding). If you add an ICS property, assert it.
 - `python -m pytest` and `ruff check src tests` before every commit.
