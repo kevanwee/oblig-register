@@ -1,0 +1,58 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - .github/check_page.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128
+  live:
+    name: check the live page
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      URL: ${{ needs.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: every published file matches the repository
+        working-directory: site
+        run: |
+          find . -type f -printf '%P\n' | while read -r file; do
+            curl -fsS --retry 5 --retry-all-errors "$URL$file?commit=$GITHUB_SHA" | cmp - "$file"
+          done
+      - run: python3 -m venv venv && venv/bin/pip install --quiet playwright==1.55.0
+      - name: the page works in a browser
+        run: venv/bin/python .github/check_page.py "$URL" "$(command -v google-chrome)"

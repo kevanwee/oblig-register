@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oblig-register: contract deadlines you can recalculate</title>
+<meta name="description" content="Turn a signed contract into a register of who must do what by when. Each date shows its working. When an amendment arrives, see which deadlines move before you approve it.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://kevanwee.github.io/oblig-register/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Contract deadlines you can recalculate">
+<meta property="og:description" content="A register of who must do what by when, with the working for each date and a review of what an amendment moves.">
+<meta property="og:url" content="https://kevanwee.github.io/oblig-register/">
+<meta property="og:image" content="https://kevanwee.github.io/oblig-register/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A notice deadline moving from 1 April to 1 November 2027 after a made-up amendment.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="name" href="#main">oblig-register</a>
+  <nav aria-label="Page">
+    <a href="#amend">Example</a>
+    <a href="#working">The working</a>
+    <a href="#limits">Limits</a>
+    <a href="#start">Get started</a>
+    <a href="https://github.com/kevanwee/oblig-register">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <h1>Contract deadlines you can recalculate</h1>
+  <p class="lead">oblig-register turns a signed contract into a list of who must do what, by when, and the words that say so. Claude reads the contract and fills in the list. The tool works out each date, shows how it got there and exports a calendar file. When the contract is amended, it shows what moves before anyone approves the new version.</p>
+  <div class="command">
+<pre tabindex="0"><code id="install">pip install "oblig-register @ git+https://github.com/kevanwee/oblig-register.git" \
+  "sg-deadline @ git+https://github.com/kevanwee/sg-deadline.git"</code></pre>
+    <button type="button" class="copy" data-copy="install" hidden>Copy</button>
+  </div>
+  <p class="fine">Python 3.11 or later. Tested on Ubuntu and Windows. The second package supplies Singapore working days. The reading step is a skill for Claude Code. MIT licence.</p>
+</section>
+
+<section class="amend" id="amend" aria-labelledby="amend-title">
+  <div class="intro">
+    <h2 id="amend-title">Two sentences move three deadlines</h2>
+    <p>This made-up service agreement was due to end on 30 June 2027. Its amendment has two sentences. Apply them one at a time and watch the year.</p>
+  </div>
+  <div class="board">
+    <div class="side">
+      <h3>The amendment says</h3>
+      <div class="sentences">
+        <button type="button" data-change="extend" aria-pressed="true" disabled>The expiry date is changed to 31 December 2027.</button>
+        <button type="button" data-change="shorten" aria-pressed="true" disabled>Customer must give non-renewal notice sixty days before expiry.</button>
+      </div>
+      <p class="fine" id="hint" hidden>Press a sentence to apply it or take it out.</p>
+      <table>
+        <caption>What falls due</caption>
+        <thead><tr><th scope="col">Obligation</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+        <tbody aria-live="polite">
+          <tr><th scope="row"><span class="key escalation"></span>Supplier sends an escalation, 14 days before the notice deadline</th><td>18 Mar</td><td data-cell="escalation">18 Oct</td></tr>
+          <tr><th scope="row"><span class="key notice"></span>Customer gives non-renewal notice</th><td>1 Apr</td><td data-cell="notice">1 Nov</td></tr>
+          <tr><th scope="row"><span class="key report"></span>Supplier provides a monthly report</th><td>6 reports</td><td data-cell="report">12 reports</td></tr>
+          <tr><th scope="row"><span class="key expiry"></span>The agreement expires</th><td>30 Jun</td><td data-cell="expiry">31 Dec</td></tr>
+        </tbody>
+      </table>
+      <p class="weekend" id="weekend" hidden></p>
+    </div>
+    <div class="planner" role="img" aria-label="Year planner for 2027. The dates marked on it are listed in the table.">
+        <div class="month"><b>January</b><div class="days"><i data-day="2027-01-01" class="report" style="grid-column:5">1</i><i data-day="2027-01-02">2</i><i data-day="2027-01-03">3</i><i data-day="2027-01-04">4</i><i data-day="2027-01-05">5</i><i data-day="2027-01-06">6</i><i data-day="2027-01-07">7</i><i data-day="2027-01-08">8</i><i data-day="2027-01-09">9</i><i data-day="2027-01-10">10</i><i data-day="2027-01-11">11</i><i data-day="2027-01-12">12</i><i data-day="2027-01-13">13</i><i data-day="2027-01-14">14</i><i data-day="2027-01-15">15</i><i data-day="2027-01-16">16</i><i data-day="2027-01-17">17</i><i data-day="2027-01-18">18</i><i data-day="2027-01-19">19</i><i data-day="2027-01-20">20</i><i data-day="2027-01-21">21</i><i data-day="2027-01-22">22</i><i data-day="2027-01-23">23</i><i data-day="2027-01-24">24</i><i data-day="2027-01-25">25</i><i data-day="2027-01-26">26</i><i data-day="2027-01-27">27</i><i data-day="2027-01-28">28</i><i data-day="2027-01-29">29</i><i data-day="2027-01-30">30</i><i data-day="2027-01-31">31</i></div></div>
+        <div class="month"><b>February</b><div class="days"><i data-day="2027-02-01" class="report" style="grid-column:1">1</i><i data-day="2027-02-02">2</i><i data-day="2027-02-03">3</i><i data-day="2027-02-04">4</i><i data-day="2027-02-05">5</i><i data-day="2027-02-06">6</i><i data-day="2027-02-07">7</i><i data-day="2027-02-08">8</i><i data-day="2027-02-09">9</i><i data-day="2027-02-10">10</i><i data-day="2027-02-11">11</i><i data-day="2027-02-12">12</i><i data-day="2027-02-13">13</i><i data-day="2027-02-14">14</i><i data-day="2027-02-15">15</i><i data-day="2027-02-16">16</i><i data-day="2027-02-17">17</i><i data-day="2027-02-18">18</i><i data-day="2027-02-19">19</i><i data-day="2027-02-20">20</i><i data-day="2027-02-21">21</i><i data-day="2027-02-22">22</i><i data-day="2027-02-23">23</i><i data-day="2027-02-24">24</i><i data-day="2027-02-25">25</i><i data-day="2027-02-26">26</i><i data-day="2027-02-27">27</i><i data-day="2027-02-28">28</i></div></div>
+        <div class="month"><b>March</b><div class="days"><i data-day="2027-03-01" class="report" style="grid-column:1">1</i><i data-day="2027-03-02">2</i><i data-day="2027-03-03">3</i><i data-day="2027-03-04">4</i><i data-day="2027-03-05">5</i><i data-day="2027-03-06">6</i><i data-day="2027-03-07">7</i><i data-day="2027-03-08">8</i><i data-day="2027-03-09">9</i><i data-day="2027-03-10">10</i><i data-day="2027-03-11">11</i><i data-day="2027-03-12">12</i><i data-day="2027-03-13">13</i><i data-day="2027-03-14">14</i><i data-day="2027-03-15">15</i><i data-day="2027-03-16">16</i><i data-day="2027-03-17">17</i><i data-day="2027-03-18">18</i><i data-day="2027-03-19">19</i><i data-day="2027-03-20">20</i><i data-day="2027-03-21">21</i><i data-day="2027-03-22">22</i><i data-day="2027-03-23">23</i><i data-day="2027-03-24">24</i><i data-day="2027-03-25">25</i><i data-day="2027-03-26">26</i><i data-day="2027-03-27">27</i><i data-day="2027-03-28">28</i><i data-day="2027-03-29">29</i><i data-day="2027-03-30">30</i><i data-day="2027-03-31">31</i></div></div>
+        <div class="month"><b>April</b><div class="days"><i data-day="2027-04-01" class="report" style="grid-column:4">1</i><i data-day="2027-04-02">2</i><i data-day="2027-04-03">3</i><i data-day="2027-04-04">4</i><i data-day="2027-04-05">5</i><i data-day="2027-04-06">6</i><i data-day="2027-04-07">7</i><i data-day="2027-04-08">8</i><i data-day="2027-04-09">9</i><i data-day="2027-04-10">10</i><i data-day="2027-04-11">11</i><i data-day="2027-04-12">12</i><i data-day="2027-04-13">13</i><i data-day="2027-04-14">14</i><i data-day="2027-04-15">15</i><i data-day="2027-04-16">16</i><i data-day="2027-04-17">17</i><i data-day="2027-04-18">18</i><i data-day="2027-04-19">19</i><i data-day="2027-04-20">20</i><i data-day="2027-04-21">21</i><i data-day="2027-04-22">22</i><i data-day="2027-04-23">23</i><i data-day="2027-04-24">24</i><i data-day="2027-04-25">25</i><i data-day="2027-04-26">26</i><i data-day="2027-04-27">27</i><i data-day="2027-04-28">28</i><i data-day="2027-04-29">29</i><i data-day="2027-04-30">30</i></div></div>
+        <div class="month"><b>May</b><div class="days"><i data-day="2027-05-01" class="report" style="grid-column:6">1</i><i data-day="2027-05-02">2</i><i data-day="2027-05-03">3</i><i data-day="2027-05-04">4</i><i data-day="2027-05-05">5</i><i data-day="2027-05-06">6</i><i data-day="2027-05-07">7</i><i data-day="2027-05-08">8</i><i data-day="2027-05-09">9</i><i data-day="2027-05-10">10</i><i data-day="2027-05-11">11</i><i data-day="2027-05-12">12</i><i data-day="2027-05-13">13</i><i data-day="2027-05-14">14</i><i data-day="2027-05-15">15</i><i data-day="2027-05-16">16</i><i data-day="2027-05-17">17</i><i data-day="2027-05-18">18</i><i data-day="2027-05-19">19</i><i data-day="2027-05-20">20</i><i data-day="2027-05-21">21</i><i data-day="2027-05-22">22</i><i data-day="2027-05-23">23</i><i data-day="2027-05-24">24</i><i data-day="2027-05-25">25</i><i data-day="2027-05-26">26</i><i data-day="2027-05-27">27</i><i data-day="2027-05-28">28</i><i data-day="2027-05-29">29</i><i data-day="2027-05-30">30</i><i data-day="2027-05-31">31</i></div></div>
+        <div class="month"><b>June</b><div class="days"><i data-day="2027-06-01" class="report" style="grid-column:2">1</i><i data-day="2027-06-02">2</i><i data-day="2027-06-03">3</i><i data-day="2027-06-04">4</i><i data-day="2027-06-05">5</i><i data-day="2027-06-06">6</i><i data-day="2027-06-07">7</i><i data-day="2027-06-08">8</i><i data-day="2027-06-09">9</i><i data-day="2027-06-10">10</i><i data-day="2027-06-11">11</i><i data-day="2027-06-12">12</i><i data-day="2027-06-13">13</i><i data-day="2027-06-14">14</i><i data-day="2027-06-15">15</i><i data-day="2027-06-16">16</i><i data-day="2027-06-17">17</i><i data-day="2027-06-18">18</i><i data-day="2027-06-19">19</i><i data-day="2027-06-20">20</i><i data-day="2027-06-21">21</i><i data-day="2027-06-22">22</i><i data-day="2027-06-23">23</i><i data-day="2027-06-24">24</i><i data-day="2027-06-25">25</i><i data-day="2027-06-26">26</i><i data-day="2027-06-27">27</i><i data-day="2027-06-28">28</i><i data-day="2027-06-29">29</i><i data-day="2027-06-30">30</i></div></div>
+        <div class="month"><b>July</b><div class="days"><i data-day="2027-07-01" class="report" style="grid-column:4">1</i><i data-day="2027-07-02">2</i><i data-day="2027-07-03">3</i><i data-day="2027-07-04">4</i><i data-day="2027-07-05">5</i><i data-day="2027-07-06">6</i><i data-day="2027-07-07">7</i><i data-day="2027-07-08">8</i><i data-day="2027-07-09">9</i><i data-day="2027-07-10">10</i><i data-day="2027-07-11">11</i><i data-day="2027-07-12">12</i><i data-day="2027-07-13">13</i><i data-day="2027-07-14">14</i><i data-day="2027-07-15">15</i><i data-day="2027-07-16">16</i><i data-day="2027-07-17">17</i><i data-day="2027-07-18">18</i><i data-day="2027-07-19">19</i><i data-day="2027-07-20">20</i><i data-day="2027-07-21">21</i><i data-day="2027-07-22">22</i><i data-day="2027-07-23">23</i><i data-day="2027-07-24">24</i><i data-day="2027-07-25">25</i><i data-day="2027-07-26">26</i><i data-day="2027-07-27">27</i><i data-day="2027-07-28">28</i><i data-day="2027-07-29">29</i><i data-day="2027-07-30">30</i><i data-day="2027-07-31">31</i></div></div>
+        <div class="month"><b>August</b><div class="days"><i data-day="2027-08-01" class="report" style="grid-column:7">1</i><i data-day="2027-08-02">2</i><i data-day="2027-08-03">3</i><i data-day="2027-08-04">4</i><i data-day="2027-08-05">5</i><i data-day="2027-08-06">6</i><i data-day="2027-08-07">7</i><i data-day="2027-08-08">8</i><i data-day="2027-08-09">9</i><i data-day="2027-08-10">10</i><i data-day="2027-08-11">11</i><i data-day="2027-08-12">12</i><i data-day="2027-08-13">13</i><i data-day="2027-08-14">14</i><i data-day="2027-08-15">15</i><i data-day="2027-08-16">16</i><i data-day="2027-08-17">17</i><i data-day="2027-08-18">18</i><i data-day="2027-08-19">19</i><i data-day="2027-08-20">20</i><i data-day="2027-08-21">21</i><i data-day="2027-08-22">22</i><i data-day="2027-08-23">23</i><i data-day="2027-08-24">24</i><i data-day="2027-08-25">25</i><i data-day="2027-08-26">26</i><i data-day="2027-08-27">27</i><i data-day="2027-08-28">28</i><i data-day="2027-08-29">29</i><i data-day="2027-08-30">30</i><i data-day="2027-08-31">31</i></div></div>
+        <div class="month"><b>September</b><div class="days"><i data-day="2027-09-01" class="report" style="grid-column:3">1</i><i data-day="2027-09-02">2</i><i data-day="2027-09-03">3</i><i data-day="2027-09-04">4</i><i data-day="2027-09-05">5</i><i data-day="2027-09-06">6</i><i data-day="2027-09-07">7</i><i data-day="2027-09-08">8</i><i data-day="2027-09-09">9</i><i data-day="2027-09-10">10</i><i data-day="2027-09-11">11</i><i data-day="2027-09-12">12</i><i data-day="2027-09-13">13</i><i data-day="2027-09-14">14</i><i data-day="2027-09-15">15</i><i data-day="2027-09-16">16</i><i data-day="2027-09-17">17</i><i data-day="2027-09-18">18</i><i data-day="2027-09-19">19</i><i data-day="2027-09-20">20</i><i data-day="2027-09-21">21</i><i data-day="2027-09-22">22</i><i data-day="2027-09-23">23</i><i data-day="2027-09-24">24</i><i data-day="2027-09-25">25</i><i data-day="2027-09-26">26</i><i data-day="2027-09-27">27</i><i data-day="2027-09-28">28</i><i data-day="2027-09-29">29</i><i data-day="2027-09-30">30</i></div></div>
+        <div class="month"><b>October</b><div class="days"><i data-day="2027-10-01" class="report" style="grid-column:5">1</i><i data-day="2027-10-02">2</i><i data-day="2027-10-03">3</i><i data-day="2027-10-04">4</i><i data-day="2027-10-05">5</i><i data-day="2027-10-06">6</i><i data-day="2027-10-07">7</i><i data-day="2027-10-08">8</i><i data-day="2027-10-09">9</i><i data-day="2027-10-10">10</i><i data-day="2027-10-11">11</i><i data-day="2027-10-12">12</i><i data-day="2027-10-13">13</i><i data-day="2027-10-14">14</i><i data-day="2027-10-15">15</i><i data-day="2027-10-16">16</i><i data-day="2027-10-17">17</i><i data-day="2027-10-18" class="escalation">18</i><i data-day="2027-10-19">19</i><i data-day="2027-10-20">20</i><i data-day="2027-10-21">21</i><i data-day="2027-10-22">22</i><i data-day="2027-10-23">23</i><i data-day="2027-10-24">24</i><i data-day="2027-10-25">25</i><i data-day="2027-10-26">26</i><i data-day="2027-10-27">27</i><i data-day="2027-10-28">28</i><i data-day="2027-10-29">29</i><i data-day="2027-10-30">30</i><i data-day="2027-10-31">31</i></div></div>
+        <div class="month"><b>November</b><div class="days"><i data-day="2027-11-01" class="report notice" style="grid-column:1">1</i><i data-day="2027-11-02">2</i><i data-day="2027-11-03">3</i><i data-day="2027-11-04">4</i><i data-day="2027-11-05">5</i><i data-day="2027-11-06">6</i><i data-day="2027-11-07">7</i><i data-day="2027-11-08">8</i><i data-day="2027-11-09">9</i><i data-day="2027-11-10">10</i><i data-day="2027-11-11">11</i><i data-day="2027-11-12">12</i><i data-day="2027-11-13">13</i><i data-day="2027-11-14">14</i><i data-day="2027-11-15">15</i><i data-day="2027-11-16">16</i><i data-day="2027-11-17">17</i><i data-day="2027-11-18">18</i><i data-day="2027-11-19">19</i><i data-day="2027-11-20">20</i><i data-day="2027-11-21">21</i><i data-day="2027-11-22">22</i><i data-day="2027-11-23">23</i><i data-day="2027-11-24">24</i><i data-day="2027-11-25">25</i><i data-day="2027-11-26">26</i><i data-day="2027-11-27">27</i><i data-day="2027-11-28">28</i><i data-day="2027-11-29">29</i><i data-day="2027-11-30">30</i></div></div>
+        <div class="month"><b>December</b><div class="days"><i data-day="2027-12-01" class="report" style="grid-column:3">1</i><i data-day="2027-12-02">2</i><i data-day="2027-12-03">3</i><i data-day="2027-12-04">4</i><i data-day="2027-12-05">5</i><i data-day="2027-12-06">6</i><i data-day="2027-12-07">7</i><i data-day="2027-12-08">8</i><i data-day="2027-12-09">9</i><i data-day="2027-12-10">10</i><i data-day="2027-12-11">11</i><i data-day="2027-12-12">12</i><i data-day="2027-12-13">13</i><i data-day="2027-12-14">14</i><i data-day="2027-12-15">15</i><i data-day="2027-12-16">16</i><i data-day="2027-12-17">17</i><i data-day="2027-12-18">18</i><i data-day="2027-12-19">19</i><i data-day="2027-12-20">20</i><i data-day="2027-12-21">21</i><i data-day="2027-12-22">22</i><i data-day="2027-12-23">23</i><i data-day="2027-12-24">24</i><i data-day="2027-12-25">25</i><i data-day="2027-12-26">26</i><i data-day="2027-12-27">27</i><i data-day="2027-12-28">28</i><i data-day="2027-12-29">29</i><i data-day="2027-12-30">30</i><i data-day="2027-12-31" class="expiry">31</i></div></div>
+    </div>
+  </div>
+  <div class="trace">
+    <h3>How it got there</h3>
+<pre tabindex="0"><code id="trace">renewal-notice
+anchor expiry: 2027-12-31
+- 60 calendar day(s) = 2027-11-01
+  =&gt; 2027-11-01
+
+escalation
+anchor deadline of renewal-notice: 2027-11-01
+- 14 calendar day(s) = 2027-10-18
+  =&gt; 2027-10-18
+
+report
+monthly from 2027-01-01 until 2027-12-31: 12 occurrence(s)
+  =&gt; 2027-01-01</code></pre>
+    <p class="fine">Recorded by running <code>obligreg resolve</code> on the example register, once for each combination of the two sentences. Headings are shortened. This page replays the results and does not run the tool.</p>
+  </div>
+</section>
+
+<section class="working" id="working" aria-labelledby="working-title">
+  <div class="intro">
+    <h2 id="working-title">A date is worked out, or it stays blank</h2>
+    <p>Some deadlines run from something that has not happened yet. In a second made-up contract, a supplier must return data after termination and then delete it. Until someone records a termination date, the tool gives no date at all.</p>
+  </div>
+  <div class="pair">
+    <div>
+      <h3>Nobody has terminated</h3>
+<pre tabindex="0"><code>data-return: Make Customer Data available for export
+[...]
+  =&gt; UNRESOLVED: anchor event 'termination' is not dated
+
+data-deletion: Delete Customer Data and certify deletion
+[...]
+  =&gt; UNRESOLVED: anchor obligation data-return is not dated</code></pre>
+    </div>
+    <div>
+      <h3>Termination recorded as 30 June 2027</h3>
+<pre tabindex="0"><code>data-return: Make Customer Data available for export
+[...]
+anchor event 'termination': 2027-06-30
++ 30 calendar day(s) = 2027-07-30
+  =&gt; 2027-07-30
+
+data-deletion: Delete Customer Data and certify deletion
+[...]
+anchor deadline of data-return: 2027-07-30
++ 30 calendar day(s) = 2027-08-29
+  =&gt; 2027-08-29</code></pre>
+    </div>
+  </div>
+  <p class="wide">Business Days work the same way. Without a calendar of public holidays the date stays unresolved. The tool never counts calendar days instead.</p>
+</section>
+
+<section class="blocked" aria-labelledby="blocked-title">
+  <div>
+    <h2 id="blocked-title">An unclear amendment can’t be approved</h2>
+    <p>The tool builds a review page you open in a browser. It sets each change beside the words behind it and lists every obligation affected. A new register is written only after a reviewer accepts all of it.</p>
+    <p>This third made-up amendment redefines Business Day by “the relevant banks” without saying which. Approval is blocked. A rejection can still be recorded, and it leaves the old register as it was.</p>
+  </div>
+  <div class="slip">
+    <p class="says"><q>Business Day means a day on which the relevant banks are open.</q></p>
+    <h3>Approval is blocked</h3>
+    <ul>
+      <li>Amendment execution status is not confirmed</li>
+      <li>Amendment is not established as effective on the review's as-of date</li>
+      <li>Which banks and locations govern?</li>
+      <li>followup: anchor obligation insurance is not dated</li>
+      <li>insurance: Business Day definition remains unresolved</li>
+      <li>insurance: business-day period but no working-day calendar matching the contract definition supplied</li>
+    </ul>
+    <p class="fine">The six reasons as the review page lists them.</p>
+  </div>
+</section>
+
+<section class="limits" id="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title">Check these yourself</h2>
+  <ul>
+    <li><b>The reading.</b> Claude picks out the obligations. The tool makes sure each one has a quotation, but it cannot tell that one was missed or misread.</li>
+    <li><b>The last safe day.</b> The last day to give notice may not be a safe day to send it. The tool warns when a last day for notice is a Saturday or Sunday.</li>
+    <li><b>Later years.</b> Singapore public holidays are downloaded year by year as the Ministry of Manpower publishes them. Dates that need a year not yet published are reported as missing.</li>
+    <li><b>Your calendar.</b> The tool writes a calendar file. It does not change a calendar you have already imported.</li>
+    <li><b>Who approved.</b> The reviewer’s name is typed in, not verified.</li>
+  </ul>
+  <p class="advice">A register is a first pass for a qualified lawyer to review, not legal advice.</p>
+</section>
+
+<section class="start" id="start" aria-labelledby="start-title">
+  <h2 id="start-title">Get started</h2>
+  <ol>
+    <li>
+      <div><h3>Work through the amendment above</h3><p>After installing, this writes the made-up agreement and builds its review page. Open <code>review/review.html</code>.</p></div>
+      <div class="command"><pre tabindex="0"><code id="try">obligreg amend example --scenario renewal --out renewal
+obligreg amend build --base renewal/base.yaml \
+  --plan renewal/proposal.json --out review</code></pre><button type="button" class="copy" data-copy="try" hidden>Copy</button></div>
+    </li>
+    <li>
+      <div><h3>Turn a register into a calendar</h3><p>The example register covers a made-up 36-month software contract. The file has a reminder for each dated obligation, with the quotation and the working inside.</p></div>
+      <div class="command"><pre tabindex="0"><code id="calendar">git clone https://github.com/kevanwee/oblig-register.git
+obligreg -j SG resolve oblig-register/examples/sample-register.yaml
+obligreg -j SG ics oblig-register/examples/sample-register.yaml -o contract.ics</code></pre><button type="button" class="copy" data-copy="calendar" hidden>Copy</button></div>
+    </li>
+    <li>
+      <div><h3>Read your own contract with Claude Code</h3><p>Add the skill to your project folder, from the same place. Leave the examples out, so they are never mistaken for your contract. Then open Claude Code there and ask it to build an obligations register from your contract.</p></div>
+      <div class="command"><pre tabindex="0"><code id="skill">mkdir -p .claude/skills/obligation-extraction
+cp -r oblig-register/SKILL.md oblig-register/references oblig-register/schema \
+  .claude/skills/obligation-extraction/</code></pre><button type="button" class="copy" data-copy="skill" hidden>Copy</button></div>
+    </li>
+  </ol>
+</section>
+</main>
+
+<footer>
+  <a href="https://github.com/kevanwee/oblig-register">Source and MIT licence</a>
+  <a href="https://github.com/kevanwee">kevanwee on GitHub</a>
+</footer>
+</body>
+</html>
