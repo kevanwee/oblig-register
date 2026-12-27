@@ -5,6 +5,8 @@ Turn an executed contract into a dated obligations register. A validated YAML sc
 reminders, and a skill for the extraction step. Review later amendments against the
 existing register, trace affected dates and publish a new version after approval.
 
+Part of [somnoire](https://github.com/kevanwee/somnoire), a stack of skills for legal professionals.
+
 Apply a sample amendment and watch the deadlines move: <https://kevanwee.github.io/oblig-register/>
 
 ```yaml
