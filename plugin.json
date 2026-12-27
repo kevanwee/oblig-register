@@ -1,0 +1,10 @@
+{
+  "name": "oblig-register",
+  "description": "Turn an executed contract into a dated obligations register and calendar.",
+  "author": {
+    "name": "Kevan Wee"
+  },
+  "repository": "https://github.com/kevanwee/oblig-register",
+  "license": "MIT",
+  "skills": "./"
+}
